@@ -19,3 +19,23 @@ jobs:
           node-version: "22.12"
       - name: References match the pinned meshy-3d-agent release, and SKILL.md is valid
         run: npm run check
+
+  # The oldest CLI the skill accepts (also its temporary package), and the newest one npm installs.
+  commands:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        cli: [minCli, cli]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.12"
+      - name: Install the Meshy CLI
+        run: |
+          range="$(node -p "require('./package.json').meshy.${{ matrix.cli }}")"
+          npm install --prefix "$RUNNER_TEMP/meshy-cli" --no-audit --no-fund "meshy-cli@$range"
+          echo "MESHY_CLI_BIN=$RUNNER_TEMP/meshy-cli/node_modules/.bin/meshy" >> "$GITHUB_ENV"
+      - name: The CLI has every command the skill documents (nothing is sent to Meshy)
+        run: npm run check:commands
