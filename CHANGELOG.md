@@ -14,19 +14,23 @@ March 15, 2027. Update before then.
 - The references are vendored from meshy-3d-agent 1.2.1: current models and how to pair them by
   project, one-step text-to-3d, finishing for where the asset goes (size, origin, face count,
   format) with the file measured before it is handed over, sized multicolor prints, and defaults
-  for runs where nobody can answer. SKILL.md no longer repeats limits of its own.
+  for runs where nobody can answer. SKILL.md no longer repeats limits of its own, and says to follow
+  the API's answer, then `meshy schema`, where a reference differs.
+- A plan refusal is reported for the request it stopped: creating tasks with a browser sign-in works
+  on a Free plan too. Before a model whose task is gone is generated again, the user is asked to look
+  for it in their Meshy account on the web.
 - Creative Lab products take a Meshy API key instead of the browser login. The skill settles the key
   before the first Creative Lab command.
 - The security manifest describes CLI 1.x: where the login and the journal of creates are kept,
-  every host contacted, and what is sent. The optional environment variables are declared in the
-  metadata.
+  the programs the CLI starts, every host contacted, and what is sent. The optional environment
+  variables are declared in the metadata.
 - Waiting on a background command follows OpenClaw's current rules for subagents, isolated cron runs
   and hosts that cannot run a command in the background.
 
 ### Added
 
-- CI checks every documented command and flag against the Meshy CLI, without a login and without
-  sending anything to Meshy.
+- CI checks every documented command, its flags and its known values against the Meshy CLI, without
+  a login and without sending anything to Meshy.
 
 ## [0.9.6] - 2026-11-11
 

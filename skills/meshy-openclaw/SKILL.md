@@ -44,7 +44,9 @@ assets for follow-ups.
 **Executables:** the Meshy CLI — `meshy`, or the pinned temporary package
 `npm exec --yes --package=meshy-cli@1.1.1 -- meshy` — plus `npm` to install it. npm's `meshy` is a
 small Node.js script that starts the CLI's native binary. No Python, no `curl`, no bundled
-scripts. When the user wants it, the CLI starts a slicer that is already installed, or
+scripts. The CLI starts the system's own tools to reach the OS key store (`security` on macOS,
+`secret-tool` on Linux) and, at a terminal, to open a page in the browser (`open`, `xdg-open` or
+`rundll32`). When the user wants it, it also starts a slicer that is already installed, or
 `meshy view`, a local page on `127.0.0.1` that shows one model.
 
 **Account and credits:** a Meshy account. Creating a task spends its credits, except the free
@@ -70,16 +72,17 @@ It loads no `.env` file on its own.
 - the file hosts of the task results being saved, without any Meshy credential;
 - `docs.meshy.ai` (`docs.meshy.cn`), for the public API reference the CLI builds its commands from
   and for the price list;
-- the npm registry, when the CLI is installed or run as a temporary package;
+- the npm registry, when the CLI is installed or run as a temporary package, and at most once a
+  day for a newer release when a person runs commands at a terminal;
 - `cdn.jsdelivr.net`, from the browser that opens a `meshy view` page, for the viewer's scripts.
   The model stays on the machine.
 
 **Files written:**
 
 - Results go inside one workspace per job, the directory the user named or `./meshy_output`: the
-  model, previews and a JSON sidecar per saved task, which records its request and signed file links. The CLI refuses paths that leave the
-  workspace, also through symlinks, and does not replace a file that is not the same task's own
-  earlier download.
+  model, previews and a JSON sidecar per saved task, which records its request and signed file
+  links. The CLI refuses paths that leave the workspace, also through symlinks, and does not
+  replace a file that is not the same task's own earlier download.
 - The CLI's own directory, `~/.config/meshy`, holds the login, a journal of the creates it sent
   (IDs, times and fingerprints; no prompt, file or key) and a copy of the API reference.
 - npm writes its global folder or its cache.
@@ -172,9 +175,19 @@ full. An untextured model skips texturing; an existing GLB needs no conversion. 
 `meshy schema RESOURCE create` or a command's `--help` when parameters are uncertain.
 
 The references are shared with Meshy's separate generation and printing skills. Where one says
-"the printing skill", "the print workflow" or "both 3D skills", that is this skill. Which model to
-use, and every limit, price and plan rule, is in them or in the answer the API gives; do not quote
-one from memory.
+"the printing skill", "the print workflow" or "both 3D skills", that is this skill. Take models,
+limits, prices and plan rules from them, not from memory. They can lag behind Meshy: where one
+differs from the API's answer or from `meshy schema`, follow the API's answer first, then the
+schema. Two of their rules never stand on their own:
+
+- **A plan refusal** (`plan_upgrade_required`) covers only the request it stopped. Do not tell the
+  user that creating tasks needs a paid plan: with a browser sign-in it works on a Free plan too,
+  and Meshy decides per request what a plan covers. Saving a file may need a paid plan or extra
+  downloads. Repeating the create or the login does not lift a refusal.
+- **How long Meshy keeps a task** depends on the plan and on how the model was made. Read the
+  task's `expires_at` instead of counting days. When a task is gone and no local file is left, have
+  the user look for the model in their Meshy account on the web before you propose to generate it
+  again, which is a new paid task.
 
 ## Digital asset or physical print
 
@@ -220,9 +233,6 @@ missing choice materially changes the result.
 - Work within the approved scope and budget. [Delivery](references/delivery.md), *Cost*, says what
   is inside the request, what to ask for first, and where an estimate comes from. Local
   preparation and printability analysis are free.
-- Meshy decides per request what the account's plan covers, and saving a file may need a paid plan
-  or extra downloads. Report such a refusal for the step it stopped; a create or a login repeated
-  does not lift it.
 - Repair changes geometry and drops textures: use the repaired geometry downstream and
   retexture before multicolor output. Prepare a Y-up OBJ once, as a new file; never apply that
   transform to STL, 3MF or relief product output.
