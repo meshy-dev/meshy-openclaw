@@ -7,11 +7,12 @@
   "type": "module",
   "scripts": {
     "sync": "node scripts/sync-references.mjs",
-    "check": "node scripts/sync-references.mjs --check && node scripts/check.mjs"
+    "check": "node scripts/sync-references.mjs --check && node scripts/check.mjs",
+    "check:commands": "node scripts/check-commands.mjs"
   },
   "meshy": {
-    "skills": "meshy-dev/meshy-3d-agent#v0.9.6",
-    "cli": "0.8",
-    "minCli": "0.8.5"
+    "skills": "meshy-dev/meshy-3d-agent#v1.2.1",
+    "cli": "1",
+    "minCli": "1.1.1"
   }
 }

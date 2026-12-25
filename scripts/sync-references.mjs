@@ -12,7 +12,7 @@
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 
@@ -23,6 +23,9 @@ const REFERENCES = {
   'troubleshooting.md': 'meshy-3d-generation',
   'pipelines.md': 'meshy-3d-generation',
   'animation.md': 'meshy-3d-generation',
+  // setup.md and delivery.md link to these two.
+  'visual-hosts.md': 'meshy-3d-generation',
+  'hosts/deepseek-harness.md': 'meshy-3d-generation',
   'printing.md': 'meshy-3d-printing',
   'creative-lab.md': 'meshy-3d-printing',
 }
@@ -52,7 +55,11 @@ const want = new Map(
 )
 
 if (values.check) {
-  const have = existsSync(target) ? readdirSync(target).filter((name) => !name.startsWith('.')) : []
+  const have = existsSync(target)
+    ? readdirSync(target, { recursive: true, withFileTypes: true })
+        .filter((entry) => entry.isFile() && !entry.name.startsWith('.'))
+        .map((entry) => relative(target, join(entry.parentPath, entry.name)).replaceAll('\\', '/'))
+    : []
   const stale = [...new Set([...want.keys(), ...have])].filter((name) => {
     const path = join(target, name)
     return !want.has(name) || !existsSync(path) || !readFileSync(path).equals(want.get(name))
@@ -64,7 +71,9 @@ if (values.check) {
   console.log(`references match ${label}`)
 } else {
   rmSync(target, { recursive: true, force: true })
-  mkdirSync(target, { recursive: true })
-  for (const [name, bytes] of want) writeFileSync(join(target, name), bytes)
+  for (const [name, bytes] of want) {
+    mkdirSync(dirname(join(target, name)), { recursive: true })
+    writeFileSync(join(target, name), bytes)
+  }
   console.log(`Copied ${want.size} references from ${label}`)
 }
