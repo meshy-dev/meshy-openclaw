@@ -8,6 +8,7 @@
   "scripts": {
     "sync": "node scripts/sync-references.mjs",
     "check": "node scripts/sync-references.mjs --check && node scripts/check.mjs",
+    "test": "node --test",
     "check:commands": "node scripts/check-commands.mjs"
   },
   "meshy": {

@@ -19,6 +19,8 @@ jobs:
           node-version: "22.12"
       - name: References match the pinned meshy-3d-agent release, and SKILL.md is valid
         run: npm run check
+      - name: The reader of the documented commands leaves none out
+        run: npm test
 
   # The oldest CLI the skill accepts (also its temporary package), and the newest one npm installs.
   commands:

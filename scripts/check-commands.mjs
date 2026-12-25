@@ -1,22 +1,26 @@
 #!/usr/bin/env node
 /**
- * Proves that the Meshy CLI has every command SKILL.md and the references document, with a CLI
+ * Proves that the Meshy CLI has the commands SKILL.md and the references document, with a CLI
  * installed beside the repository:
  *
  *   npm install --prefix /tmp/meshy-cli meshy-cli@1
  *   MESHY_CLI_BIN=/tmp/meshy-cli/node_modules/.bin/meshy npm run check:commands
  *
- * Each command and flag is looked up in the CLI's own help. A command that creates a task also runs
- * with --dry-run, which checks its values and prints the request instead of sending it. The
- * meshy-cli files and sections the skill cites are read from the CLI. Nothing needs a login or
- * reaches Meshy: the CLI gets an empty home, its built-in API reference and an unreachable API.
+ * Each command and flag is looked up in the CLI's own help. A command in a shell block that creates
+ * a task also runs with --dry-run, which checks its values and prints the request instead of sending
+ * it. Every other command, whole or not, has its values compared with the ones `meshy schema` lists;
+ * the CLI's own commands (Creative Lab, downloads, local helpers) have no schema, so there only the
+ * command and its flags are checked. A flag or a verb the text names alone (`--ai-model`,
+ * `create --wait`) is not checked. The meshy-cli files and sections the skill cites are read from
+ * the CLI. Nothing needs a login or reaches Meshy: the CLI gets an empty home, its built-in API
+ * reference and an unreachable API.
  */
 import { spawnSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { documentedCommands } from './documented-commands.mjs'
+import { documentedCommands, wrongValues } from './documented-commands.mjs'
 
 if (!process.env.MESHY_CLI_BIN) {
   console.error('Set MESHY_CLI_BIN to the meshy command to check against')
@@ -90,6 +94,17 @@ function command(argv) {
   return { words, flags, group: /^Available Commands:/m.test(text) }
 }
 
+// The values each flag of an API command takes, from its schema; none for the CLI's own commands.
+const schemas = new Map()
+function schema(words) {
+  const key = words.join(' ')
+  if (!schemas.has(key)) {
+    const run = meshy(['schema', ...words, '--format', 'json'])
+    schemas.set(key, (run.status === 0 && JSON.parse(run.stdout).result.flags) || [])
+  }
+  return schemas.get(key)
+}
+
 const problems = []
 const counts = { commands: 0, dryRuns: 0 }
 function check(where, { line, argv: documented, block }) {
@@ -104,7 +119,10 @@ function check(where, { line, argv: documented, block }) {
     const flag = word.split('=')[0]
     if (word.startsWith('-') && !flags.has(flag)) fail(`no flag ${flag}`)
   }
-  if (!block || !flags.has('--dry-run')) return
+  if (!block || !flags.has('--dry-run')) {
+    for (const value of wrongValues(argv, schema(words))) fail(`no value ${value}`)
+    return
+  }
   counts.dryRuns++
   const run = meshy([...argv, ...(argv.includes('--dry-run') ? [] : ['--dry-run'])])
   let envelope
@@ -124,6 +142,10 @@ if (!/^\d+\.\d+\.\d+/.test(version) || older || version.split('.')[0] !== minCli
   process.exit(1)
 }
 
+const [, listed = ''] = help([]).match(/^Available Commands:\n((?: .*\n)+)/m) ?? []
+const names = [...listed.matchAll(/^ +([a-z][a-z0-9-]*) /gm)].map(([, name]) => name)
+if (!names.includes('tasks')) throw new Error('cannot read the command list in meshy --help')
+
 const cited = new Map()
 const files = readdirSync(skill, { recursive: true, withFileTypes: true })
   .filter((entry) => entry.isFile() && entry.name.endsWith('.md'))
@@ -131,7 +153,9 @@ const files = readdirSync(skill, { recursive: true, withFileTypes: true })
 for (const file of files) {
   const text = readFileSync(file, 'utf8')
   const where = relative(root, file)
-  for (const found of documentedCommands(text)) check(where, found)
+  const { commands, unread } = documentedCommands(text, names)
+  for (const found of commands) check(where, found)
+  for (const line of unread) problems.push(`${where}: cannot read this command (write one per line in a bash block, or inline): ${line}`)
   // `meshy-cli/references/auth.md`, sections 1 and 2
   const citation = /`(meshy-cli\/[\w./-]+\.md)`(?:, sections? (\d+)(?: and (\d+))?)?/g
   for (const [, path, ...sections] of text.replace(/\s+/g, ' ').matchAll(citation)) {

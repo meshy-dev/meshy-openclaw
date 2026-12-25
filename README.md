@@ -34,12 +34,13 @@ instead.
   meshy-3d-agent, then move the pin here and run `npm run sync`. CI fails when they drift.
 - `package.json` `meshy.cli` is the CLI range the skill installs and `meshy.minCli` the oldest
   release it accepts, the ones the pinned references are written for. CI checks every documented
-  command against both.
+  command, its flags and its known values against both.
 
 ```bash
 npm run sync                                          # copy from the pinned release
 node scripts/sync-references.mjs --from ../meshy-3d-agent   # copy from a local checkout
 npm run check                                         # references match the pin, SKILL.md is valid
+npm test                                              # the reader of the documented commands
 
 npm install --prefix /tmp/meshy-cli meshy-cli@1       # every documented command exists, offline
 MESHY_CLI_BIN=/tmp/meshy-cli/node_modules/.bin/meshy npm run check:commands

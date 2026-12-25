@@ -57,7 +57,7 @@ for (const entry of readdirSync(skill, { recursive: true, withFileTypes: true })
   require(!entry.isFile() || !path.endsWith('.md') || reached.has(path), `not linked from SKILL.md or a reference: ${relative(skill, path)}`)
 }
 
-for (const { line, argv, block } of documentedCommands(text)) {
+for (const { line, argv, block } of documentedCommands(text).commands) {
   if (!block || /^--(help|version)$/.test(argv[0])) continue
   require(line.includes('--format json'), `command without --format json: ${line}`)
 }
