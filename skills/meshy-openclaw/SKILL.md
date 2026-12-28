@@ -120,7 +120,12 @@ the AI agent running the CLI (`MESHY_CLI_AGENT=none` leaves the agent out).
    A login that is refused or cannot be read is not a missing one:
    `meshy-cli/references/auth.md`, section 1, says what to do with it.
 
-Only when no credential is stored at all, start the first sign-in. It follows
+Only when no credential is stored at all, check first whether the request is a Creative Lab
+product from an existing photo that needs no ordinary v2 stage: browser sign-in does not reach
+Creative Lab, so skip `meshy auth login` and follow [Creative Lab](references/creative-lab.md)
+to settle the user's site and API key file directly (the user saves their own key privately in a
+file — never ask for or display a key in chat). Requests that also need an ordinary v2 stage
+(such as generating a reference image first) still start the first sign-in below. It follows
 `meshy-cli/references/auth.md`, section 2, except that OpenClaw keeps the command running and
 wakes the session when it ends:
 
@@ -178,7 +183,7 @@ The references are shared with Meshy's separate generation and printing skills. 
 "the printing skill", "the print workflow" or "both 3D skills", that is this skill. Take models,
 limits, prices and plan rules from them, not from memory. They can lag behind Meshy: where one
 differs from the API's answer or from `meshy schema`, follow the API's answer first, then the
-schema. Two of their rules never stand on their own:
+schema. These rules apply alongside the shared references:
 
 - **A plan refusal** (`plan_upgrade_required`) covers only the request it stopped. Do not tell the
   user that creating tasks needs a paid plan: with a browser sign-in it works on a Free plan too,
@@ -188,6 +193,17 @@ schema. Two of their rules never stand on their own:
   task's `expires_at` instead of counting days. When a task is gone and no local file is left, have
   the user look for the model in their Meshy account on the web before you propose to generate it
   again, which is a new paid task.
+- **Multi-view face budgets (`multi-image-to-3d`).** When a face budget is known up front on a
+  supported `multi-image-to-3d` create, pass built-in remesh on the create (`--should-remesh`,
+  `--target-polycount` 100–300,000, and `--topology triangle|quad`) instead of defaulting to a
+  separate paid `remesh` task. With `--texture-model meshy-n1`, a remeshed create takes
+  `--topology triangle` only, not `quad` (`meshy-6-lite` remeshes by default). Keep a separate
+  `remesh` for an existing model or approved rework after measuring the result.
+- **Images in a remote chat (`references/visual-hosts.md`).** When OpenClaw runs remotely from
+  the user's client, prefer sending reference images and rendered previews through a visible
+  image attachment or another host-supported visible image method rather than treating a local
+  gateway path as viewable. If the image cannot be shown to the user, say so plainly and wait for
+  how they want to proceed instead of asking them to approve a local path they cannot see.
 
 ## Digital asset or physical print
 
