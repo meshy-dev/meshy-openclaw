@@ -202,8 +202,12 @@ schema. These rules apply alongside the shared references:
 - **Images in a remote chat (`references/visual-hosts.md`).** When OpenClaw runs remotely from
   the user's client, prefer sending reference images and rendered previews through a visible
   image attachment or another host-supported visible image method rather than treating a local
-  gateway path as viewable. If the image cannot be shown to the user, say so plainly and wait for
-  how they want to proceed instead of asking them to approve a local path they cannot see.
+  gateway path as viewable. If the image cannot be shown to the user, say so plainly and never
+  ask them to approve a local path they cannot see: pause and wait for direction only for a
+  reference image awaiting interactive approval (never start a paid create without approval); for
+  an authorized unattended or scheduled run follow [Delivery](references/delivery.md), *When
+  nobody can answer*, without stalling or adding new paid authorization; for a rendered preview
+  of a finished model, note that it could not be shown and complete the model handover anyway.
 
 ## Digital asset or physical print
 
