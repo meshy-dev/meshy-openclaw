@@ -193,12 +193,14 @@ schema. These rules apply alongside the shared references:
   task's `expires_at` instead of counting days. When a task is gone and no local file is left, have
   the user look for the model in their Meshy account on the web before you propose to generate it
   again, which is a new paid task.
-- **Multi-view face budgets (`multi-image-to-3d`).** When a face budget is known up front on a
-  supported `multi-image-to-3d` create, pass built-in remesh on the create (`--should-remesh`,
+- **Multi-view face budgets (`multi-image-to-3d`).** For a new `multi-image-to-3d` create with a
+  face budget known up front, this rule takes precedence and overrides the separate-remesh guidance
+  in `references/pipelines.md`: pass built-in remesh on the create (`--should-remesh`,
   `--target-polycount` 100–300,000, and `--topology triangle|quad`) instead of defaulting to a
   separate paid `remesh` task. With `--texture-model meshy-n1`, a remeshed create takes
-  `--topology triangle` only, not `quad` (`meshy-6-lite` remeshes by default). Keep a separate
-  `remesh` for an existing model or approved rework after measuring the result.
+  `--topology triangle` only, not `quad` (`meshy-6-lite` remeshes by default). Use a separate
+  `remesh` only for an existing model or rework the user explicitly approves after measuring the
+  result.
 - **Images in a remote chat (`references/visual-hosts.md`).** When OpenClaw runs remotely from
   the user's client, prefer sending reference images and rendered previews through a visible
   image attachment or another host-supported visible image method rather than treating a local
