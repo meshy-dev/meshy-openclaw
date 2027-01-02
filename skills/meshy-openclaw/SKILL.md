@@ -143,8 +143,11 @@ the AI agent running the CLI (`MESHY_CLI_AGENT=none` leaves the agent out).
    If missing or older than 1.2.0, ask as above. Only after approval, run
    `npm install -g meshy-cli@1` once, never with `sudo`, and check again. Keep any CLI 2.x
    or newer. For that case, a non-writable global folder or a still outdated version, use
-   the pinned temporary runner only after its own approval for this job. If npm is needed but unavailable,
-   explain what is missing and stop.
+   the pinned temporary runner only after separate approval for this job. If npm is needed
+   but unavailable, explain what is missing and stop.
+   Once that runner is approved and selected, in every remaining Meshy command for this job
+   (including the skill read in step 2 and commands in references), replace the leading
+   `meshy` with `npm exec --yes --package=meshy-cli@1.2.0 -- meshy`.
 2. Read the **meshy-cli** skill the CLI carries, before any other Meshy command. It is how the CLI
    is run: output and errors, sign-in, credits, waiting, saving files and recovery. The references
    here build on it:
