@@ -267,26 +267,28 @@ missing choice materially changes the result.
 ## Deliver
 
 **Models without direct links.** This rule overrides the listing, measurement and repeated
-save instructions in the shared references. For a successful v2 task, `download --list` and
-`--all` show only assets with links. If there are no model links, even when a preview is
-listed, a browser login can request the desired format by saving it. For a GLB with no
-specific destination, use
+save instructions in the shared references. For a successful v2 task, `download --list` shows
+only assets with links. If any files besides previews are listed, use the listed keys as usual.
+When the model has no direct file links and the list is empty or shows only previews, a browser
+login can request the desired format by saving it. For a GLB, stage the file before inspection.
 
 ```bash
-meshy download TASK_ID -o "JOB_DIR/model.glb" --workspace "WORKSPACE" --format json
+meshy download TASK_ID -o "JOB_DIR/TASK_ID/model.glb" --workspace "WORKSPACE" --format json
 ```
 
-Use the user's path and extension when given. An API key cannot request missing links.
+Use the requested filename and extension in the task's own folder. Avoid `--all`, which can
+consume a download without getting the requested format. An API key cannot request missing links.
 Use the save result to determine availability. Never start a paid conversion just because a
 format is absent from the list.
 
-Each link issued counts against the plan's download allowance. Save each needed file once,
-at the requested destination when known. Inspect that same copy locally and deliver it with
-its metadata sidecar. If you already saved that asset for inspection, reuse it. To deliver it
-elsewhere, copy it locally with its companion files and matching sidecar inside the workspace.
-Preserve the file names recorded in the sidecar. Never follow a symlink outside the workspace
-or overwrite other files. If safe placement is impossible, report the existing path and the
-conflict.
+Each link issued counts against the plan's download allowance. Save each needed asset once.
+Reuse an existing copy from the same task if available. Stage each candidate in a separate
+folder under `JOB_DIR`, keeping the requested destination clear until checks and any approved
+rework are complete. Inspect that same copy locally and deliver only the selected result.
+Copy it locally with its matching sidecar and companion files to the requested path inside
+the workspace. Never follow a symlink outside the workspace or overwrite other files. If safe
+placement would require changing names recorded in the sidecar or replacing files, report
+the existing path and the conflict. Do not request another download for delivery.
 
 Download only the needed assets. Send the user an available rendered preview as an image; a
 missing preview, or one you could not see, is stated, never implied, and a rendered PNG is not a 3D

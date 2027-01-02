@@ -56,8 +56,10 @@ const want = new Map(
       const text = bytes.toString('utf8')
       const oldMinimum = /\b1\.1\.1\b/g
       const count = text.match(oldMinimum)?.length ?? 0
-      if (values.from && count === 0) return [name, bytes]
-      if (count !== (name === 'setup.md' ? 4 : 1)) throw new Error(`Unexpected CLI references in ${path}`)
+      const expected = name === 'setup.md' ? 4 : 1
+      // A local checkout can already document the required version.
+      if (values.from && count === 0 && text.split(minCli).length - 1 === expected) return [name, bytes]
+      if (count !== expected) throw new Error(`Unexpected CLI references in ${path}`)
       return [name, Buffer.from(text.replaceAll(oldMinimum, minCli))]
     }
     return [name, bytes]
