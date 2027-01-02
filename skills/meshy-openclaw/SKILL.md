@@ -39,6 +39,50 @@ prints — the intended size, analysis/repair results and a slicer handoff when 
 task submission alone is not completion. Choose the shortest suitable pipeline and reuse existing
 assets for follow-ups.
 
+## Ask before installing software or sending content
+
+For installation and sharing content, these rules override all references, including Setup,
+the CLI's instructions and Delivery defaults, including *When nobody can answer*. Apply them on every route, including
+follow-ups, scheduled jobs and unattended runs.
+
+Before either action, **send the user a visible chat message** explaining the specific action
+and asking for permission. End the turn and wait for an explicit yes to that question. A code
+block, tool output or a note after the fact cannot replace the question. A general request to
+finish the job, a budget, sign-in or approval of an image does not give consent. If the user
+declines, gives an unclear answer or sends no reply, or nobody can be asked, stop before that
+action. Never switch tools or use a fallback to get around a refusal or host restriction.
+
+**Software.** Check the installed version first. Before a global install or upgrade, explain
+that npm downloads and runs package code and may replace a CLI used by other projects.
+
+> Your Meshy CLI is out of date. May I run npm install -g meshy-cli@1? This downloads and
+> runs software from npm and replaces the global Meshy CLI for other projects too.
+
+For a temporary runner, ask separately before running it. The npm flag `--yes` only answers
+npm's prompt.
+
+> May I use Meshy CLI 1.2.0 for this job through npm exec? npm can download, cache and run
+> the package on this machine without changing the global CLI.
+
+**Content.** Before sending content for cloud processing, name the inputs, the destination (Meshy and the actual
+site) and the purpose. Explain that local files leave the device and that Meshy can fetch a
+shared URL. Identify inputs by a safe name, never by printing private URLs or credentials.
+Include any cost and download warnings before asking.
+
+> May I send your portrait photo to Meshy (api.meshy.ai) to create a 3D figurine in Creative Lab?
+> The photo will leave this device. Generation can spend credits even if your plan or
+> download limit prevents saving the result.
+
+> May I upload the local model chair.glb to Meshy (api.meshy.cn) for a free printability
+> analysis? The file will leave this device.
+
+This applies to prompts and motion descriptions, photos, sketches, textures, image URLs,
+models and related files, including material from earlier tasks. Cover each planned transfer
+and its purpose. Ask again if the inputs, destination or use change. When reusing a Meshy task
+ID, explain which existing asset Meshy will process. If the task expired, get fresh permission
+before uploading a local copy. Local-only measurement, preparation and slicer handoff do not
+send the asset to Meshy. Free cloud analysis still does.
+
 ## SECURITY MANIFEST
 
 **Executables:** the Meshy CLI — `meshy`, or the pinned temporary package
@@ -95,10 +139,15 @@ the AI agent running the CLI (`MESHY_CLI_AGENT=none` leaves the agent out).
 
 ## First use and sign-in on OpenClaw
 
-1. Run `meshy --version`; no need to ask. When there is no `meshy`, or it is older than 1.2.0 (a
-   0.x included), install the newest 1.x with `npm install -g meshy-cli@1` and say so in one line.
-   [Setup](references/setup.md), section 1, covers an install that is refused or fails, and a CLI
-   of 2.0 or newer.
+1. Use this step in place of [Setup](references/setup.md), section 1. Run `meshy --version`.
+   If missing or older than 1.2.0, ask as above. Only after approval, run
+   `npm install -g meshy-cli@1` once, never with `sudo`, and check again. Keep any CLI 2.x
+   or newer. For that case, a non-writable global folder or a still outdated version, use
+   the pinned temporary runner only after separate approval for this job. If npm is needed
+   but unavailable, explain what is missing and stop.
+   Once that runner is approved and selected, in every remaining Meshy command for this job
+   (including the skill read in step 2 and commands in references), replace the leading
+   `meshy` with `npm exec --yes --package=meshy-cli@1.2.0 -- meshy`.
 2. Read the **meshy-cli** skill the CLI carries, before any other Meshy command. It is how the CLI
    is run: output and errors, sign-in, credits, waiting, saving files and recovery. The references
    here build on it:
@@ -146,11 +195,11 @@ wakes the session when it ends:
    output; `process poll` has the rest. A subagent or an isolated cron run calls `sessions_yield`
    to wait for that instead of ending with a reply. Where these wakes are turned off, collect the
    result with `process poll`.
-4. Check the login with the two commands above and **continue the original request** with the
-   inputs, path and budget already given.
+4. Check the login with the two commands above. Resume the original request only within
+   the approved scope. Login does not grant consent to send content.
 
-Do not detach a command with `&` or `nohup`: its output is lost. An expired or denied code means
-running the same login again; it never justifies re-running a paid task. Where `exec` cannot move
+Do not detach a command with `&` or `nohup`: its output is lost. If a code expires or is denied,
+stop and wait for the user to request another login. Never repeat a paid task. Where `exec` cannot move
 a command to the background (on a node, or without the `process` tool), the code would show only
 once the login has ended: ask the user to run the login in a terminal on that machine instead, as
 `meshy-cli/references/auth.md`, section 2, describes.
@@ -165,13 +214,13 @@ follows `meshy-cli/references/auth.md`, sections 1 and 2.
 
 | Need | Reference |
 |---|---|
-| Installing the CLI, and where files go (`WORKSPACE`, `JOB_DIR`) | [Setup](references/setup.md) |
+| Where files go (`WORKSPACE`, `JOB_DIR`) | [Setup](references/setup.md), section 2 |
 | Digital assets: generation and the models to pair for a project, texturing, remeshing, conversion, size and origin, images | [Pipelines](references/pipelines.md) |
 | Rigging, animation, or generated motion | [Animation](references/animation.md) |
 | Physical prints: local preparation, print generation, analysis/repair, multicolor, splitting, slicers | [Printing recipes](references/printing.md) |
 | Creative Lab products (figures, lamps, keychains, magnets, keycaps, fidgets) | [Creative Lab](references/creative-lab.md) |
 | Cost, waiting, preview, delivery, or finding a previous model | [Delivery](references/delivery.md) |
-| Nobody to answer a question: a scheduled, batch or other unattended run | [Delivery](references/delivery.md), *When nobody can answer* |
+| Unattended work within explicit approvals only | [Delivery](references/delivery.md), *When nobody can answer* |
 | A chat that shows images or web pages | [Visual hosts](references/visual-hosts.md) |
 | Failed or uncertain operation | [Troubleshooting](references/troubleshooting.md) |
 
@@ -212,8 +261,8 @@ schema. These rules apply alongside the shared references:
   gateway path as viewable. If the image cannot be shown to the user, say so plainly and never
   ask them to approve a local path they cannot see: pause and wait for direction only for a
   reference image awaiting interactive approval (never start a paid create without approval); for
-  an authorized unattended or scheduled run follow [Delivery](references/delivery.md), *When
-  nobody can answer*, without stalling or adding new paid authorization; for a rendered preview
+  an unattended or scheduled run with explicit consent for the transfers, follow
+  [Delivery](references/delivery.md), *When nobody can answer*, without stalling or adding new paid authorization; for a rendered preview
   of a finished model, note that it could not be shown and complete the model handover anyway.
 
 ## Digital asset or physical print

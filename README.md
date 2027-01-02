@@ -8,10 +8,15 @@ published on ClawHub as [Meshy 3D Agent](https://clawhub.ai/arlieeee/skills/mesh
 openclaw skills install @arlieeee/meshy-3d-agent
 ```
 
-The skill needs the Meshy CLI 1.x (1.2.0 or later), which runs on the Meshy API v2, and installs it
-with npm when it is missing or older. To update it yourself, run `npm install -g meshy-cli@1`
+The skill needs Meshy CLI 1.x (1.2.0 or later) for Meshy API v2. It tells the agent to ask before
+installing or upgrading the CLI globally or running a temporary npm package.
+To update it yourself, run `npm install -g meshy-cli@1`
 and check `meshy --version`. A browser login made with CLI 0.8 keeps working. An existing
 `MESHY_API_KEY` is honoured but required only for Creative Lab products.
+
+Before sending content to Meshy, the agent should tell you what it will send, where and why,
+then wait for your explicit approval. Measuring a local file keeps it on your device.
+Checking its printability in the cloud sends it to Meshy, even when the check is free.
 
 With a browser login, CLI 1.2.0 can request download links when a task has none. On the Free
 plan, generation can spend credits even if your plan or remaining downloads prevent you from
