@@ -1,6 +1,6 @@
 {
   "name": "meshy-openclaw",
-  "version": "0.9.6",
+  "version": "1.0.0",
   "private": true,
   "description": "Meshy 3D generation and printing in one skill for OpenClaw.",
   "license": "MIT-0",
@@ -14,6 +14,6 @@
   "meshy": {
     "skills": "meshy-dev/meshy-3d-agent#v1.2.1",
     "cli": "1",
-    "minCli": "1.1.1"
+    "minCli": "1.2.0"
   }
 }

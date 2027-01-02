@@ -1,13 +1,13 @@
 # Changelog
 
-## [Unreleased]
+## [1.0.0] - 2027-01-02
 
 Versions up to 0.9.6 run on the Meshy API v1, whose generation endpoints stop working on
 March 15, 2027. Update before then.
 
 ### Changed
 
-- The skill runs on the Meshy CLI 1.x (1.1.1 or later) and the Meshy API v2. A missing or older CLI
+- The skill runs on the Meshy CLI 1.x (1.2.0 or later) and the Meshy API v2. A missing or older CLI
   is updated with `npm install -g meshy-cli@1`. A browser login made with CLI 0.8 keeps working.
 - How the CLI is run (output, sign-in, credits, waiting, saving, recovery) comes from the meshy-cli
   skill the CLI carries, which the agent reads first.
@@ -16,9 +16,10 @@ March 15, 2027. Update before then.
   format) with the file measured before it is handed over, sized multicolor prints, and defaults
   for runs where nobody can answer. SKILL.md no longer repeats limits of its own, and says to follow
   the API's answer, then `meshy schema`, where a reference differs.
-- A plan refusal is reported for the request it stopped: creating tasks with a browser sign-in works
-  on a Free plan too. Before a model whose task is gone is generated again, the user is asked to look
-  for it in their Meshy account on the web.
+- CLI 1.2.0 can request file links for a signed-in user when the task has none. The skill warns
+  Free users before generation that it can spend credits even if the plan or download limit
+  prevents saving the file. If a download is denied, the skill keeps the task ID and does not
+  regenerate the model. If the task is gone, check the Meshy account on the web first.
 - Creative Lab products take a Meshy API key instead of the browser login. The skill settles the key
   before the first Creative Lab command.
 - The security manifest describes CLI 1.x: where the login and the journal of creates are kept,

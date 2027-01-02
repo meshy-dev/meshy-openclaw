@@ -2,7 +2,7 @@
 name: meshy-openclaw
 description: "Generates 3D models, textures, format conversions, reference images, rigging, animation and motion clips with the Meshy CLI, and prepares them for physical 3D printing: white or multicolor prints, printability analysis and repair, splitting into parts, Creative Lab products, sizing and slicer handoff (Bambu Studio, OrcaSlicer, PrusaSlicer, Cura). Use when the user asks to make, texture, rig, animate or convert a 3D model, or wants something 3D-printed. Signs in through the browser; only Creative Lab products need a Meshy API key."
 license: MIT-0
-compatibility: "Needs the Meshy CLI 1.x, 1.1.1 or later (npm install -g meshy-cli@1, with Node.js and npm), and network access to the Meshy API."
+compatibility: "Needs the Meshy CLI 1.x, 1.2.0 or later (npm install -g meshy-cli@1, with Node.js and npm), and network access to the Meshy API."
 metadata:
   openclaw:
     emoji: "🧊"
@@ -33,7 +33,7 @@ metadata:
 
 # Meshy 3D — Generation + Printing
 
-Use Meshy CLI **1.x** (1.1.1 or later) to turn the user's request into a delivered asset: the
+Use Meshy CLI **1.x** (1.2.0 or later) to turn the user's request into a delivered asset: the
 requested files in the requested location, an inspected preview when one exists, and — for
 prints — the intended size, analysis/repair results and a slicer handoff when asked. Login or
 task submission alone is not completion. Choose the shortest suitable pipeline and reuse existing
@@ -42,7 +42,7 @@ assets for follow-ups.
 ## SECURITY MANIFEST
 
 **Executables:** the Meshy CLI — `meshy`, or the pinned temporary package
-`npm exec --yes --package=meshy-cli@1.1.1 -- meshy` — plus `npm` to install it. npm's `meshy` is a
+`npm exec --yes --package=meshy-cli@1.2.0 -- meshy` — plus `npm` to install it. npm's `meshy` is a
 small Node.js script that starts the CLI's native binary. No Python, no `curl`, no bundled
 scripts. The CLI starts the system's own tools to reach the OS key store (`security` on macOS,
 `secret-tool` on Linux) and, at a terminal, to open a page in the browser (`open`, `xdg-open` or
@@ -95,7 +95,7 @@ the AI agent running the CLI (`MESHY_CLI_AGENT=none` leaves the agent out).
 
 ## First use and sign-in on OpenClaw
 
-1. Run `meshy --version`; no need to ask. When there is no `meshy`, or it is older than 1.1.1 (a
+1. Run `meshy --version`; no need to ask. When there is no `meshy`, or it is older than 1.2.0 (a
    0.x included), install the newest 1.x with `npm install -g meshy-cli@1` and say so in one line.
    [Setup](references/setup.md), section 1, covers an install that is refused or fails, and a CLI
    of 2.0 or newer.
@@ -185,10 +185,15 @@ limits, prices and plan rules from them, not from memory. They can lag behind Me
 differs from the API's answer or from `meshy schema`, follow the API's answer first, then the
 schema. These rules apply alongside the shared references:
 
-- **A plan refusal** (`plan_upgrade_required`) covers only the request it stopped. Do not tell the
-  user that creating tasks needs a paid plan: with a browser sign-in it works on a Free plan too,
-  and Meshy decides per request what a plan covers. Saving a file may need a paid plan or extra
-  downloads. Repeating the create or the login does not lift a refusal.
+- **Before generating a model**, warn users on the Free plan or whose plan is unknown that
+  generation can spend credits even if they cannot save the file. Downloads depend on plan
+  permissions and the remaining download allowance. CLI 1.2.0 can request missing file links
+  for a signed-in user. The CLI cannot bypass those limits.
+- **A plan refusal** (`plan_upgrade_required`) covers only the request it stopped. This rule
+  overrides any broader claim in the references that creating tasks requires a paid plan.
+  A browser sign-in allows some creates on Free. If a download is denied, keep the task ID,
+  tell the user why the file could not be saved and report any known charge. Do not regenerate
+  the model or repeat the login to get around the refusal.
 - **How long Meshy keeps a task** depends on the plan and on how the model was made. Read the
   task's `expires_at` instead of counting days. When a task is gone and no local file is left, have
   the user look for the model in their Meshy account on the web before you propose to generate it

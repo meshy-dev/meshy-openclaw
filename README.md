@@ -8,10 +8,15 @@ published on ClawHub as [Meshy 3D Agent](https://clawhub.ai/arlieeee/skills/mesh
 openclaw skills install @arlieeee/meshy-3d-agent
 ```
 
-The skill needs the Meshy CLI 1.x (1.1.1 or later), which runs on the Meshy API v2, and installs it
-with npm when it is missing or older. It signs in through the browser; a login made with CLI 0.8
-keeps working. An existing `MESHY_API_KEY` is honoured but not required, except for Creative Lab
-products, which take an API key only.
+The skill needs the Meshy CLI 1.x (1.2.0 or later), which runs on the Meshy API v2, and installs it
+with npm when it is missing or older. To update it yourself, run `npm install -g meshy-cli@1`
+and check `meshy --version`. A browser login made with CLI 0.8 keeps working. An existing
+`MESHY_API_KEY` is honoured but required only for Creative Lab products.
+
+With a browser login, CLI 1.2.0 can request download links when a task has none. On the Free
+plan, generation can spend credits even if your plan or remaining downloads prevent you from
+saving the model.
+If a download is denied, keep the task ID. Generating the model again can cost more credits.
 
 Versions up to 0.9.6 run on the Meshy API v1, whose generation endpoints stop working on
 March 15, 2027. Update an installed copy before then:
@@ -27,14 +32,15 @@ instead.
 ## Layout
 
 - `skills/meshy-openclaw/SKILL.md` is written here: the security manifest, the first use and
-  sign-in on OpenClaw, and the routing between digital assets and prints. Model, limit, price and
-  plan advice stays in the references.
+  sign-in on OpenClaw, the Free plan download warning and the routing between digital assets
+  and prints.
 - `skills/meshy-openclaw/references/` is vendored from meshy-3d-agent's generation and printing
-  skills, pinned by `package.json` `meshy.skills`. Change the references there, release
-  meshy-3d-agent, then move the pin here and run `npm run sync`. CI fails when they drift.
+  skills, pinned by `package.json` `meshy.skills`. Sync applies OpenClaw's higher CLI minimum to
+  the setup and printing instructions from 1.2.1. Change the references upstream, release
+  meshy-3d-agent, then move the pin here and run `npm run sync`. CI checks the exact output.
 - `package.json` `meshy.cli` is the CLI range the skill installs and `meshy.minCli` the oldest
-  release it accepts, the ones the pinned references are written for. CI checks every documented
-  command, its flags and its known values against both.
+  release it accepts. CI checks every documented command, its flags and its known values
+  against both.
 
 ```bash
 npm run sync                                          # copy from the pinned release
