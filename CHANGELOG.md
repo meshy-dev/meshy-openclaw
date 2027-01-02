@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.0.1] - 2027-01-02
+
+### Changed
+
+- Ask for explicit permission before installing or upgrading the global Meshy CLI or using
+  a temporary npm package.
+- Tell users which content goes to Meshy, where and why. Wait for consent before sending it,
+  including during follow-ups and unattended work. Explain which operations stay local.
+
 ## [1.0.0] - 2027-01-02
 
 Versions up to 0.9.6 run on the Meshy API v1, whose generation endpoints stop working on
