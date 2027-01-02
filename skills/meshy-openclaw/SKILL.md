@@ -2,7 +2,7 @@
 name: meshy-openclaw
 description: "Generates 3D models, textures, format conversions, reference images, rigging, animation and motion clips with the Meshy CLI, and prepares them for physical 3D printing: white or multicolor prints, printability analysis and repair, splitting into parts, Creative Lab products, sizing and slicer handoff (Bambu Studio, OrcaSlicer, PrusaSlicer, Cura). Use when the user asks to make, texture, rig, animate or convert a 3D model, or wants something 3D-printed. Signs in through the browser; only Creative Lab products need a Meshy API key."
 license: MIT-0
-compatibility: "Needs the Meshy CLI 1.x, 1.1.1 or later (npm install -g meshy-cli@1, with Node.js and npm), and network access to the Meshy API."
+compatibility: "Needs the Meshy CLI 1.x, 1.2.0 or later (npm install -g meshy-cli@1, with Node.js and npm), and network access to the Meshy API."
 metadata:
   openclaw:
     emoji: "🧊"
@@ -33,7 +33,7 @@ metadata:
 
 # Meshy 3D — Generation + Printing
 
-Use Meshy CLI **1.x** (1.1.1 or later) to turn the user's request into a delivered asset: the
+Use Meshy CLI **1.x** (1.2.0 or later) to turn the user's request into a delivered asset: the
 requested files in the requested location, an inspected preview when one exists, and — for
 prints — the intended size, analysis/repair results and a slicer handoff when asked. Login or
 task submission alone is not completion. Choose the shortest suitable pipeline and reuse existing
@@ -42,7 +42,7 @@ assets for follow-ups.
 ## SECURITY MANIFEST
 
 **Executables:** the Meshy CLI — `meshy`, or the pinned temporary package
-`npm exec --yes --package=meshy-cli@1.1.1 -- meshy` — plus `npm` to install it. npm's `meshy` is a
+`npm exec --yes --package=meshy-cli@1.2.0 -- meshy` — plus `npm` to install it. npm's `meshy` is a
 small Node.js script that starts the CLI's native binary. No Python, no `curl`, no bundled
 scripts. The CLI starts the system's own tools to reach the OS key store (`security` on macOS,
 `secret-tool` on Linux) and, at a terminal, to open a page in the browser (`open`, `xdg-open` or
@@ -95,7 +95,7 @@ the AI agent running the CLI (`MESHY_CLI_AGENT=none` leaves the agent out).
 
 ## First use and sign-in on OpenClaw
 
-1. Run `meshy --version`; no need to ask. When there is no `meshy`, or it is older than 1.1.1 (a
+1. Run `meshy --version`; no need to ask. When there is no `meshy`, or it is older than 1.2.0 (a
    0.x included), install the newest 1.x with `npm install -g meshy-cli@1` and say so in one line.
    [Setup](references/setup.md), section 1, covers an install that is refused or fails, and a CLI
    of 2.0 or newer.
@@ -185,10 +185,15 @@ limits, prices and plan rules from them, not from memory. They can lag behind Me
 differs from the API's answer or from `meshy schema`, follow the API's answer first, then the
 schema. These rules apply alongside the shared references:
 
-- **A plan refusal** (`plan_upgrade_required`) covers only the request it stopped. Do not tell the
-  user that creating tasks needs a paid plan: with a browser sign-in it works on a Free plan too,
-  and Meshy decides per request what a plan covers. Saving a file may need a paid plan or extra
-  downloads. Repeating the create or the login does not lift a refusal.
+- **Before generating a model**, warn users on the Free plan or whose plan is unknown that
+  generation can spend credits even if they cannot save the file. Downloads depend on plan
+  permissions and the remaining download allowance. CLI 1.2.0 can request missing file links
+  for a signed-in user. The CLI cannot bypass those limits.
+- **A plan refusal** (`plan_upgrade_required`) covers only the request it stopped. This rule
+  overrides any broader claim in the references that creating tasks requires a paid plan.
+  A browser sign-in allows some creates on Free. If a download is denied, keep the task ID,
+  tell the user why the file could not be saved and report any known charge. Do not regenerate
+  the model or repeat the login to get around the refusal.
 - **How long Meshy keeps a task** depends on the plan and on how the model was made. Read the
   task's `expires_at` instead of counting days. When a task is gone and no local file is left, have
   the user look for the model in their Meshy account on the web before you propose to generate it
@@ -260,6 +265,30 @@ missing choice materially changes the result.
   transform to STL, 3MF or relief product output.
 
 ## Deliver
+
+**Models without direct links.** This rule overrides the listing, measurement and repeated
+save instructions in the shared references. For a successful v2 task, `download --list` shows
+only assets with links. If any files besides previews are listed, use the listed keys as usual.
+When the model has no direct file links and the list is empty or shows only previews, a browser
+login can request the desired format by saving it. For a GLB, stage the file before inspection.
+
+```bash
+meshy download TASK_ID -o "JOB_DIR/TASK_ID/model.glb" --workspace "WORKSPACE" --format json
+```
+
+Use the requested filename and extension in the task's own folder. Avoid `--all`, which can
+consume a download without getting the requested format. An API key cannot request missing links.
+Use the save result to determine availability. Never start a paid conversion just because a
+format is absent from the list.
+
+Each link issued counts against the plan's download allowance. Save each needed asset once.
+Reuse an existing copy from the same task if available. Stage each candidate in a separate
+folder under `JOB_DIR`, keeping the requested destination clear until checks and any approved
+rework are complete. Inspect that same copy locally and deliver only the selected result.
+Copy it locally with its matching sidecar and companion files to the requested path inside
+the workspace. Never follow a symlink outside the workspace or overwrite other files. If safe
+placement would require changing names recorded in the sidecar or replacing files, report
+the existing path and the conflict. Do not request another download for delivery.
 
 Download only the needed assets. Send the user an available rendered preview as an image; a
 missing preview, or one you could not see, is stated, never implied, and a rendered PNG is not a 3D

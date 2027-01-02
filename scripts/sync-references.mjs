@@ -32,7 +32,7 @@ const REFERENCES = {
 const root = fileURLToPath(new URL('..', import.meta.url))
 const target = join(root, 'skills', 'meshy-openclaw', 'references')
 const { values } = parseArgs({ options: { from: { type: 'string' }, check: { type: 'boolean' } } })
-const pin = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).meshy.skills
+const { skills: pin, minCli } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).meshy
 const label = values.from ?? pin
 
 async function download(spec) {
@@ -50,7 +50,19 @@ const want = new Map(
   Object.entries(REFERENCES).map(([name, owner]) => {
     const path = join(source, 'skills', owner, 'references', name)
     if (!existsSync(path)) throw new Error(`${label} has no skills/${owner}/references/${name}`)
-    return [name, readFileSync(path)]
+    const bytes = readFileSync(path)
+    // OpenClaw needs the download support in CLI 1.2.0. Keep the other 1.2.1 recipes intact.
+    if (pin === 'meshy-dev/meshy-3d-agent#v1.2.1' && (name === 'setup.md' || name === 'printing.md')) {
+      const text = bytes.toString('utf8')
+      const oldMinimum = /\b1\.1\.1\b/g
+      const count = text.match(oldMinimum)?.length ?? 0
+      const expected = name === 'setup.md' ? 4 : 1
+      // A local checkout can already document the required version.
+      if (values.from && count === 0 && text.split(minCli).length - 1 === expected) return [name, bytes]
+      if (count !== expected) throw new Error(`Unexpected CLI references in ${path}`)
+      return [name, Buffer.from(text.replaceAll(oldMinimum, minCli))]
+    }
+    return [name, bytes]
   }),
 )
 

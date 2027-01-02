@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
  * Checks what this repository writes itself: SKILL.md, and how it fits the references. Those are
- * vendored from meshy-3d-agent and validated there; sync-references.mjs --check keeps them
- * identical, and check-commands.mjs proves the documented commands against a real CLI.
+ * vendored from meshy-3d-agent and validated there. sync-references.mjs --check verifies
+ * the generated files, and check-commands.mjs tests the documented commands against a real CLI.
  */
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'

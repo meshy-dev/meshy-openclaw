@@ -20,7 +20,7 @@ test('reads commands in shell blocks and inline', () => {
 })
 
 test('reads the temporary package and a variable set for one command as the command', () => {
-  const { commands } = read(...fence('sh', 'MESHY_REGION=cn meshy tasks list', 'A="b c" npm exec --yes --package=meshy-cli@1.1.1 -- meshy tasks list'))
+  const { commands } = read(...fence('sh', 'MESHY_REGION=cn meshy tasks list', 'A="b c" npm exec --yes --package=meshy-cli@1.2.0 -- meshy tasks list'))
   assert.deepEqual(commands.map(({ argv }) => argv), [['tasks', 'list'], ['tasks', 'list']])
 })
 
