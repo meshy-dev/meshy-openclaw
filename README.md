@@ -8,8 +8,17 @@ published on ClawHub as [Meshy 3D Agent](https://clawhub.ai/arlieeee/skills/mesh
 openclaw skills install @arlieeee/meshy-3d-agent
 ```
 
-The skill signs in through the browser; an existing `MESHY_API_KEY` is honoured but not required.
-It needs Node.js 22.12+ and offers to install the CLI with npm.
+The skill needs the Meshy CLI 1.x (1.1.1 or later), which runs on the Meshy API v2, and installs it
+with npm when it is missing or older. It signs in through the browser; a login made with CLI 0.8
+keeps working. An existing `MESHY_API_KEY` is honoured but not required, except for Creative Lab
+products, which take an API key only.
+
+Versions up to 0.9.6 run on the Meshy API v1, whose generation endpoints stop working on
+March 15, 2027. Update an installed copy before then:
+
+```bash
+openclaw skills update @arlieeee/meshy-3d-agent
+```
 
 On any other agent (Claude Code, Codex, Cursor, Hermes Agent and others), use the separate
 generation and printing skills in [meshy-3d-agent](https://github.com/meshy-dev/meshy-3d-agent)
@@ -17,16 +26,24 @@ instead.
 
 ## Layout
 
-- `skills/meshy-openclaw/SKILL.md` is written here: the OpenClaw sign-in, the security manifest
-  and the routing between digital assets and prints.
+- `skills/meshy-openclaw/SKILL.md` is written here: the security manifest, the first use and
+  sign-in on OpenClaw, and the routing between digital assets and prints. Model, limit, price and
+  plan advice stays in the references.
 - `skills/meshy-openclaw/references/` is vendored from meshy-3d-agent's generation and printing
   skills, pinned by `package.json` `meshy.skills`. Change the references there, release
   meshy-3d-agent, then move the pin here and run `npm run sync`. CI fails when they drift.
+- `package.json` `meshy.cli` is the CLI range the skill installs and `meshy.minCli` the oldest
+  release it accepts, the ones the pinned references are written for. CI checks every documented
+  command, its flags and its known values against both.
 
 ```bash
 npm run sync                                          # copy from the pinned release
 node scripts/sync-references.mjs --from ../meshy-3d-agent   # copy from a local checkout
 npm run check                                         # references match the pin, SKILL.md is valid
+npm test                                              # the reader of the documented commands
+
+npm install --prefix /tmp/meshy-cli meshy-cli@1       # every documented command exists, offline
+MESHY_CLI_BIN=/tmp/meshy-cli/node_modules/.bin/meshy npm run check:commands
 ```
 
 ## Releasing

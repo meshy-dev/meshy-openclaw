@@ -1,13 +1,23 @@
 ---
 name: meshy-openclaw
-description: "Generates 3D models, textures, format conversions, reference images, rigging, animation and motion clips with the Meshy CLI, and prepares them for physical 3D printing: white or multicolor prints, printability repair, Creative Lab products, sizing and slicer handoff (Bambu Studio, OrcaSlicer, PrusaSlicer, Cura). Use when the user asks to make, texture, rig, animate or convert a 3D model, or wants something 3D-printed. Signs in through the browser; no API key required."
+description: "Generates 3D models, textures, format conversions, reference images, rigging, animation and motion clips with the Meshy CLI, and prepares them for physical 3D printing: white or multicolor prints, printability analysis and repair, splitting into parts, Creative Lab products, sizing and slicer handoff (Bambu Studio, OrcaSlicer, PrusaSlicer, Cura). Use when the user asks to make, texture, rig, animate or convert a 3D model, or wants something 3D-printed. Signs in through the browser; only Creative Lab products need a Meshy API key."
 license: MIT-0
-compatibility: "Needs Node.js 22.12+ and the Meshy CLI 0.8.x, 0.8.5 or later (npm install -g meshy-cli@0.8); network access to the Meshy API."
+compatibility: "Needs the Meshy CLI 1.x, 1.1.1 or later (npm install -g meshy-cli@1, with Node.js and npm), and network access to the Meshy API."
 metadata:
   openclaw:
     emoji: "🧊"
     homepage: https://github.com/meshy-dev/meshy-openclaw
     primaryEnv: MESHY_API_KEY
+    envVars:
+      - name: MESHY_API_KEY
+        required: false
+        description: Meshy API key, used instead of the browser sign-in when set. Creative Lab products need a key.
+      - name: MESHY_REGION
+        required: false
+        description: Set to cn to use the China site with an API key.
+      - name: MESHY_CONFIG_DIR
+        required: false
+        description: Where the Meshy CLI keeps its login and local records (default ~/.config/meshy).
     requires:
       anyBins:
         - meshy
@@ -15,7 +25,7 @@ metadata:
     install:
       - id: node
         kind: node
-        package: meshy-cli@0.8
+        package: meshy-cli@1
         bins:
           - meshy
         label: Install Meshy CLI (npm)
@@ -23,51 +33,183 @@ metadata:
 
 # Meshy 3D — Generation + Printing
 
-Use Meshy CLI **0.8** (0.8.5 or later) to turn the user's request into a delivered asset: the requested files
-in the requested location, an inspected preview when one exists, and — for prints — the
-intended size, analysis/repair results and a slicer handoff when asked. Login or task
-submission alone is not completion. Choose the shortest suitable pipeline and reuse existing
+Use Meshy CLI **1.x** (1.1.1 or later) to turn the user's request into a delivered asset: the
+requested files in the requested location, an inspected preview when one exists, and — for
+prints — the intended size, analysis/repair results and a slicer handoff when asked. Login or
+task submission alone is not completion. Choose the shortest suitable pipeline and reuse existing
 assets for follow-ups.
 
 ## SECURITY MANIFEST
 
 **Executables:** the Meshy CLI — `meshy`, or the pinned temporary package
-`npm exec --yes --package=meshy-cli@0.8.5 -- meshy` — plus `npm` to install it,
-`node --version` to check the runtime. No Python, no `curl`, no bundled scripts.
+`npm exec --yes --package=meshy-cli@1.1.1 -- meshy` — plus `npm` to install it. npm's `meshy` is a
+small Node.js script that starts the CLI's native binary. No Python, no `curl`, no bundled
+scripts. The CLI starts the system's own tools to reach the OS key store (`security` on macOS,
+`secret-tool` on Linux) and, at a terminal, to open a page in the browser (`open`, `xdg-open` or
+`rundll32`). When the user wants it, it also starts a slicer that is already installed, or
+`meshy view`, a local page on `127.0.0.1` that shows one model.
 
-**Credentials:** the CLI's own browser sign-in (OAuth device flow) stores and refreshes a
-session in `~/.config/meshy/credentials.v2.json` (mode 0600), encrypted under a key the OS keeps. An existing `MESHY_API_KEY`, or an
-explicit `--api-key-file`, is honoured and takes precedence. The skill never reads, prints or
-copies a token, device code or key, and never asks for one in chat. `MESHY_API_KEY` is optional.
+**Account and credits:** a Meshy account. Creating a task spends its credits, except the free
+printability analysis; prices are at <https://docs.meshy.ai/en/api/pricing>.
 
-**Network:** the Meshy API (`api.meshy.ai`) and its sign-in page (`www.meshy.ai`), or
-`api.meshy.cn` and `meshy.cn` on the China site; the media hosts of assets being downloaded or
-input URLs being checked, without the credential; the npm registry when the CLI is installed or
-run as a temporary package.
+**Credentials:** the CLI's browser sign-in (OAuth with a device code) stores and refreshes a login
+in `~/.config/meshy/credentials.v2.json` (mode 0600). Its tokens are encrypted under a key in the
+OS key store (Keychain, DPAPI or Secret Service), or in a `master.key` file (mode 0600) beside it
+where none works. `MESHY_API_KEY`, then an explicit `--api-key-file`, take precedence over the
+login; both are optional, and only Creative Lab products need a key. The skill shows the user the
+sign-in link and its one-time code, never reads, prints or copies a token or key, and never asks
+for one in chat.
 
-**Files:** writes only inside one workspace per job — the directory the user named, or
-`./meshy_output` — and the CLI refuses paths that escape it, including through symlinks.
-Existing files are not overwritten unless the user asked for it. Reads the input files the
-user pointed at and its own outputs in the workspace (previews, sidecars). Slicer handoff
-launches an already-installed slicer application.
+**Environment:** the CLI reads `MESHY_API_KEY`, `MESHY_REGION`, `MESHY_CONFIG_DIR` and the
+standard proxy variables; its other settings are in its
+[usage guide](https://github.com/meshy-dev/meshy-cli/blob/main/docs/usage.md#environment-variables).
+It loads no `.env` file on its own.
 
-**Data leaving this machine:** prompts, input images/models and task requests sent to Meshy.
+**Network:**
+
+- the Meshy API (`api.meshy.ai`) and the sign-in page (`www.meshy.ai`), or `api.meshy.cn` and
+  `meshy.cn` on the China site;
+- the file hosts of the task results being saved, without any Meshy credential;
+- `docs.meshy.ai` (`docs.meshy.cn`), for the public API reference the CLI builds its commands from
+  and for the price list;
+- the npm registry, when the CLI is installed or run as a temporary package, and at most once a
+  day for a newer release when a person runs commands at a terminal;
+- `cdn.jsdelivr.net`, from the browser that opens a `meshy view` page, for the viewer's scripts.
+  The model stays on the machine.
+
+**Files written:**
+
+- Results go inside one workspace per job, the directory the user named or `./meshy_output`: the
+  model, previews and a JSON sidecar per saved task, which records its request and signed file
+  links. The CLI refuses paths that leave the workspace, also through symlinks, and does not
+  replace a file that is not the same task's own earlier download.
+- The CLI's own directory, `~/.config/meshy`, holds the login, a journal of the creates it sent
+  (IDs, times and fingerprints; no prompt, file or key) and a copy of the API reference.
+- npm writes its global folder or its cache.
+
+**Files read:** the input files the user pointed at, and the job's own outputs.
+
+**Data leaving this machine:** prompts, input images and models, and task requests go to Meshy.
+Requests to the API also carry the CLI version, the platform and, when its environment names one,
+the AI agent running the CLI (`MESHY_CLI_AGENT=none` leaves the agent out).
+
+## First use and sign-in on OpenClaw
+
+1. Run `meshy --version`; no need to ask. When there is no `meshy`, or it is older than 1.1.1 (a
+   0.x included), install the newest 1.x with `npm install -g meshy-cli@1` and say so in one line.
+   [Setup](references/setup.md), section 1, covers an install that is refused or fails, and a CLI
+   of 2.0 or newer.
+2. Read the **meshy-cli** skill the CLI carries, before any other Meshy command. It is how the CLI
+   is run: output and errors, sign-in, credits, waiting, saving files and recovery. The references
+   here build on it:
+
+   ```bash
+   meshy skills read meshy-cli --format json
+   ```
+
+   The text is in `result.content`. The files it links to are read the same way, by path
+   (`meshy skills read meshy-cli/references/auth.md --format json`).
+3. Local-only work (preparing an OBJ, measuring a file, opening one in a slicer) needs no sign-in
+   and stops here. Everything else reuses a working login:
+
+   ```bash
+   meshy auth status --format json
+   meshy balance get --format json
+   ```
+
+   A login that is refused or cannot be read is not a missing one:
+   `meshy-cli/references/auth.md`, section 1, says what to do with it.
+
+Only when no credential is stored at all, check first whether the request is a Creative Lab
+product from an existing photo that needs no ordinary v2 stage: browser sign-in does not reach
+Creative Lab, so skip `meshy auth login` and follow [Creative Lab](references/creative-lab.md)
+to settle the user's site and API key file directly (the user saves their own key privately in a
+file — never ask for or display a key in chat). Requests that also need an ordinary v2 stage
+(such as generating a reference image first) still start the first sign-in below. It follows
+`meshy-cli/references/auth.md`, section 2, except that OpenClaw keeps the command running and
+wakes the session when it ends:
+
+1. Run the login with `exec` and a short `yieldMs` (about 3000), so it moves to the background and
+   returns a `sessionId`. For a user in mainland China add `--region cn` (the same account and
+   credits as the global site):
+
+   ```bash
+   meshy auth login --format json
+   ```
+
+2. The CLI prints `To sign in, open https://www.meshy.ai/oauth/device and enter the code …` on
+   stderr within seconds. If the first output does not have it yet, `process poll` that same
+   `sessionId`. Send the user the URL as a link and the code **verbatim**, plus what to do: open
+   it, sign in to Meshy if asked, type the code, approve. Nothing needs to be sent back in chat.
+3. Do not start a second login, kill the session, or poll Meshy yourself; the CLI waits for the
+   approval, for about 10 minutes. When it exits, OpenClaw continues this session with its last
+   output; `process poll` has the rest. A subagent or an isolated cron run calls `sessions_yield`
+   to wait for that instead of ending with a reply. Where these wakes are turned off, collect the
+   result with `process poll`.
+4. Check the login with the two commands above and **continue the original request** with the
+   inputs, path and budget already given.
+
+Do not detach a command with `&` or `nohup`: its output is lost. An expired or denied code means
+running the same login again; it never justifies re-running a paid task. Where `exec` cannot move
+a command to the background (on a node, or without the `process` tool), the code would show only
+once the login has ended: ask the user to run the login in a terminal on that machine instead, as
+`meshy-cli/references/auth.md`, section 2, describes.
+
+Long `tasks wait` commands behave like the login: let `exec` background them and resume from the
+completion wake, rather than re-submitting or looping on `sleep`.
+
+Only the CLI touches its configuration directory. A login or a refresh blocked by a sandbox
+follows `meshy-cli/references/auth.md`, sections 1 and 2.
 
 ## Read what this request needs
 
 | Need | Reference |
 |---|---|
-| CLI runner, sign-in, or output location | [Setup](references/setup.md) |
-| Digital assets: generation and the models to pair for a project, texturing, remeshing, conversion, images | [Pipelines](references/pipelines.md) |
+| Installing the CLI, and where files go (`WORKSPACE`, `JOB_DIR`) | [Setup](references/setup.md) |
+| Digital assets: generation and the models to pair for a project, texturing, remeshing, conversion, size and origin, images | [Pipelines](references/pipelines.md) |
 | Rigging, animation, or generated motion | [Animation](references/animation.md) |
-| Physical prints: local preparation, print generation, analysis/repair, slicers | [Printing recipes](references/printing.md) |
+| Physical prints: local preparation, print generation, analysis/repair, multicolor, splitting, slicers | [Printing recipes](references/printing.md) |
 | Creative Lab products (figures, lamps, keychains, magnets, keycaps, fidgets) | [Creative Lab](references/creative-lab.md) |
 | Cost, waiting, preview, delivery, or finding a previous model | [Delivery](references/delivery.md) |
+| Nobody to answer a question: a scheduled, batch or other unattended run | [Delivery](references/delivery.md), *When nobody can answer* |
+| A chat that shows images or web pages | [Visual hosts](references/visual-hosts.md) |
 | Failed or uncertain operation | [Troubleshooting](references/troubleshooting.md) |
 
 Read the relevant section when needed; recipes are examples to adapt, not stages to run in
-full. An untextured model skips texturing; an existing GLB needs no conversion. Use command
-`--help` when parameters are uncertain.
+full. An untextured model skips texturing; an existing GLB needs no conversion. Use
+`meshy schema RESOURCE create` or a command's `--help` when parameters are uncertain.
+
+The references are shared with Meshy's separate generation and printing skills. Where one says
+"the printing skill", "the print workflow" or "both 3D skills", that is this skill. Take models,
+limits, prices and plan rules from them, not from memory. They can lag behind Meshy: where one
+differs from the API's answer or from `meshy schema`, follow the API's answer first, then the
+schema. These rules apply alongside the shared references:
+
+- **A plan refusal** (`plan_upgrade_required`) covers only the request it stopped. Do not tell the
+  user that creating tasks needs a paid plan: with a browser sign-in it works on a Free plan too,
+  and Meshy decides per request what a plan covers. Saving a file may need a paid plan or extra
+  downloads. Repeating the create or the login does not lift a refusal.
+- **How long Meshy keeps a task** depends on the plan and on how the model was made. Read the
+  task's `expires_at` instead of counting days. When a task is gone and no local file is left, have
+  the user look for the model in their Meshy account on the web before you propose to generate it
+  again, which is a new paid task.
+- **Multi-view face budgets (`multi-image-to-3d`).** For a new `multi-image-to-3d` create with a
+  face budget known up front, this rule takes precedence and overrides the separate-remesh guidance
+  in `references/pipelines.md`: pass built-in remesh on the create (`--should-remesh`,
+  `--target-polycount` 100–300,000, and `--topology triangle|quad`) instead of defaulting to a
+  separate paid `remesh` task. With `--texture-model meshy-n1`, a remeshed create takes
+  `--topology triangle` only, not `quad` (`meshy-6-lite` remeshes by default). Use a separate
+  `remesh` only for an existing model or rework the user explicitly approves after measuring the
+  result.
+- **Images in a remote chat (`references/visual-hosts.md`).** When OpenClaw runs remotely from
+  the user's client, prefer sending reference images and rendered previews through a visible
+  image attachment or another host-supported visible image method rather than treating a local
+  gateway path as viewable. If the image cannot be shown to the user, say so plainly and never
+  ask them to approve a local path they cannot see: pause and wait for direction only for a
+  reference image awaiting interactive approval (never start a paid create without approval); for
+  an authorized unattended or scheduled run follow [Delivery](references/delivery.md), *When
+  nobody can answer*, without stalling or adding new paid authorization; for a rendered preview
+  of a finished model, note that it could not be shown and complete the model handover anyway.
 
 ## Digital asset or physical print
 
@@ -78,70 +220,41 @@ first command**, so generation parameters fit the print. Everything else follows
 
 | Print request | Route |
 |---|---|
-| Scale, orient or ground an existing OBJ | Local `mesh prepare-print`; no sign-in or balance |
-| Open an existing STL or 3MF | Local `slicer detect` and `slicer open`; no sign-in or balance |
+| Scale, orient or ground an existing OBJ | Local `meshy mesh prepare-print`; no sign-in or balance |
+| Open an existing STL or 3MF | Local `meshy slicer detect` and `meshy slicer open`; no sign-in or balance |
 | White model from a photo, a sketch or text | Photo: image-to-3d. Otherwise recommend a reference image first (multi-view when depth or sides matter), with text-to-3d as the quicker alternative; geometry without textures; analyze/repair as needed; prepare the file |
-| Multicolor model | Generate/reuse geometry; analyze/repair as needed; texture; multi-color-print |
-| Print in separate parts (build plate, colours per part, fewer supports) | Generate/reuse geometry; auto-split; slice the parts |
-| Check or fix an existing model (holes, thin walls), any format | Free analyze-printability by task ID or `--model-url`; repair only if needed |
+| Multicolor model | Generate/reuse geometry; analyze/repair as needed; texture; size it as Printing recipes, section 3, decides; `meshy print multi-color create`; measure the 3MF |
+| Print in separate parts (build plate, colours per part, fewer supports) | Generate/reuse geometry; `meshy print split create`; slice the parts |
+| Check or fix an existing model (holes, thin walls), any format | Free `meshy print analyze create` by task ID or `--model-url`; repair only if needed |
 | Resize an existing STL, 3MF or GLB | Scale it in the slicer; only an OBJ is resized locally |
-| Creative Lab figure (a stylized collectible from a photo), vinyl figure, brick figure, lamp, keychain, fridge magnet, keycap or pixel fidget board | Prototype → review → build → select product artifacts |
-| Creative Lab collapsible fidget | One create from the photo → STL |
+| Creative Lab figure (a stylized collectible from a photo), vinyl figure, brick figure, lamp, keychain, fridge magnet, keycap or pixel fidget board | Settle the API key; prototype → review → build → select product artifacts |
+| Creative Lab collapsible fidget | Settle the API key; one create from the photo → STL |
 
 Colour routes differ: multicolor paints one object's surface for a multi-material printer; a
-split cuts it into parts, one filament each, and drops the texture (split before any repair;
-the two do not chain); the pixel fidget board is a product of its own.
+split cuts it into parts, one filament each, with flat colours unless asked to keep the texture
+(split before any repair; the two do not chain); the pixel fidget board is a product of its own.
 
 A figurine alone does not imply Creative Lab. Ask about size, color or style only when the
 missing choice materially changes the result.
 
-## First use and sign-in on OpenClaw
-
-Before the first command run `meshy --version`; no need to ask. When `meshy` is missing or
-older than 0.8.5, install the newest 0.8.x with `npm install -g meshy-cli@0.8` and say so in
-one line; Setup covers a refused install and a CLI of 0.9 or newer. Local-only print work stops there. Everything else reuses a verified `auth status`
-session; only when there is none, sign in:
-
-1. Start `meshy auth login --device --format json --no-update-check` (add `--region cn` for a
-   user in mainland China: the same account and credits as the global site) with `exec` and a short
-   `yieldMs` (about 3000) and `timeoutSeconds: 900`, so it keeps running in the background and
-   returns a `sessionId`.
-2. The CLI prints `Enter code … at https://www.meshy.ai/device` on stderr within seconds. If the
-   first output holds only npm notices, `process poll` that same `sessionId`. Send the user the
-   URL as a link and the code **verbatim**, plus what to do: open it, sign in to Meshy if asked,
-   type the code, approve. Nothing needs to be sent back in chat.
-3. Do not start a second login, kill the session, or poll HTTP yourself; the CLI waits for the
-   approval. When it exits, OpenClaw wakes this session; collect the result with `process poll`
-   (a subagent, which gets no wake, polls before yielding). Then verify `auth status` and
-   **continue the original request** with the inputs, path and budget already given.
-
-A background session must not be detached with `&` or `nohup`. An expired or denied code means
-running the same login again; it never justifies re-running a paid task. Long `wait` commands
-behave the same way: let `exec` background them and resume from the completion wake, rather
-than re-submitting or looping on `sleep`.
-
-Only the CLI touches its config directory; a login blocked by a sandbox follows Setup, section 3.
-
 ## Execution boundaries
 
-- Run API, upload, download and mesh operations through the CLI. Local inputs have a 50 MiB
-  limit, and a local model must be GLB or glTF (rigging, UV unwrap and multicolor: GLB); use the supported
-  URL input route for anything else.
-- Every command uses `--format json --no-update-check` and prints one `meshy.cli/v1` envelope,
-  auth included. Resolve `WORKSPACE` from the user's
-  output path and pass it to every write.
+- Run API, upload, download and mesh operations through the CLI, with `--format json` on every
+  command: stdout is one `meshy.cli/v2` envelope, auth included. Resolve `WORKSPACE` from the
+  user's output path and pass `--workspace` on every write.
 - Know what the model is for before the first paid create: a game asset, a character to rig, a
-  render, a 3D print. If the user hasn't said, ask once; the answer picks the route and the models
-  ([Pipelines](references/pipelines.md)). A game asset or a face-count budget means smart topology,
-  not a standard model remeshed down.
-- Submit once with `create --async`, keep the owning resource and task ID, then `wait` on that
-  task. Timeouts and unknown submissions follow Troubleshooting; they never authorize another
-  paid create.
+  render, a web page, a 3D print. If the request doesn't say, ask once; the answer picks the route,
+  the models and the finish ([Pipelines](references/pipelines.md), *Choose the models by project*
+  and *Ready for where it goes*).
+- Submit once with `create`, which returns as soon as the task is accepted; keep its task ID, then
+  `meshy tasks wait` on it (a Creative Lab task: its product's own `wait`). Timeouts and unknown
+  submissions follow Troubleshooting; they never authorize another paid create.
 - Without a usable photo, recommend making a reference image first and building the model
   from it; text-to-3d is the quicker alternative ([Pipelines](references/pipelines.md), *Start
   from an image*; prints: [Printing recipes](references/printing.md), section 1).
-- Work within the approved scope and budget; propose additional paid stages or reruns before
-  spending. Local preparation and printability analysis are free; Delivery covers estimates.
+- Work within the approved scope and budget. [Delivery](references/delivery.md), *Cost*, says what
+  is inside the request, what to ask for first, and where an estimate comes from. Local
+  preparation and printability analysis are free.
 - Repair changes geometry and drops textures: use the repaired geometry downstream and
   retexture before multicolor output. Prepare a Y-up OBJ once, as a new file; never apply that
   transform to STL, 3MF or relief product output.
@@ -149,8 +262,10 @@ Only the CLI touches its config directory; a login blocked by a sandbox follows 
 ## Deliver
 
 Download only the needed assets. Send the user an available rendered preview as an image; a
-missing preview is stated, never implied, and a rendered PNG is not a 3D viewer. Report file
-paths, task IDs for follow-ups, and the actual charge. For prints also report dimensions and
-analysis/repair status; launch a detected slicer only when requested, and note that
+missing preview, or one you could not see, is stated, never implied, and a rendered PNG is not a 3D
+viewer. Report file paths, task IDs for follow-ups, the actual charge, and for each requirement
+(size, faces, format, colours) whether it was measured, set by the request, or not checked. Saved
+files, and a `meshy view` page, are on the machine that ran the command. For prints also report
+dimensions and analysis/repair status; launch a detected slicer only when requested, and note that
 `launch_requested` does not prove the model was imported. Mention relevant remaining checks,
 such as supports and wall thickness, without calling an untested model guaranteed printable.
